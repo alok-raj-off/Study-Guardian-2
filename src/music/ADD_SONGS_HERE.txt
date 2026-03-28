@@ -1,0 +1,9 @@
+🎵 DROP YOUR SONGS IN THIS FOLDER
+===================================
+
+Supported formats: .mp3  .wav  .ogg  .flac  .m4a  .aac
+
+Just paste any music files here and restart the app.
+The player will automatically pick them all up!
+
+No config needed — it's that simple.

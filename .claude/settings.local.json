@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls -la website/*.html)",
+      "Bash(ls -la *.html)",
+      "Bash(dir website:*)",
+      "Bash(ls:*)",
+      "Bash(find . -name *.exe -o -name dist -o -name build -o -name out)",
+      "Bash(find . -type f ! -path \"./.gitignore\" -exec ls -lh {})"
+    ]
+  }
+}

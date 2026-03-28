@@ -1,0 +1,120 @@
+╔══════════════════════════════════════════════════════════════╗
+║                   STUDY GUARDIAN WEBSITE                     ║
+║                    ✅ READY TO DEPLOY                        ║
+╚══════════════════════════════════════════════════════════════╝
+
+📦 FOLDER STRUCTURE
+──────────────────────────────────────────────────────────────
+study-guardian/
+├── website/              ← Upload this folder
+│   ├── index.html       ← Landing page (24 KB)
+│   ├── app/             ← Contains your .exe (88 MB)
+│   │   └── Study Guardian 1.0.0.exe
+│   ├── css/
+│   ├── js/
+│   ├── privacy.html
+│   ├── terms.html
+│   ├── eula.html
+│   └── ...
+└── dist/                ← Backup build folder
+
+
+🚀 DEPLOYMENT OPTIONS
+──────────────────────────────────────────────────────────────
+
+Option 1: NETLIFY / VERCEL (Fastest - 2 minutes)
+──────────────────────────────────────────────────────────────
+1. Zip the entire "website/" folder
+2. Go to: https://app.netlify.com/drop  (or vercel.com/new)
+3. Drag & drop the zip
+4. Done! Live URL: https://your-site.netlify.app
+
+
+Option 2: cPanel / Traditional Host (5 minutes)
+──────────────────────────────────────────────────────────────
+1. Upload "website/" folder to public_html/
+2. Move "app/" folder to same level as "website/"
+3. Access: https://yourdomain.com/website/
+   OR move files to root for https://yourdomain.com/
+
+
+Option 3: Local Test First
+──────────────────────────────────────────────────────────────
+cd website
+python -m http.server 8000
+→ Open: http://localhost:8000
+
+
+✨ WHAT YOU GET
+──────────────────────────────────────────────────────────────
+✅ Beautiful dark purple SaaS landing page
+✅ Fully responsive (mobile, tablet, desktop)
+✅ Download button → real .exe file (88 MB)
+✅ Thank you message after download
+✅ 4 Legal pages (Privacy, Terms, EULA)
+✅ SEO optimized (sitemap, robots.txt)
+✅ Fast loading (<1 sec)
+✅ No build step needed
+
+
+🔧 BEFORE DEPLOYING (2 min check)
+──────────────────────────────────────────────────────────────
+□ Test download locally: python -m http.server 8000
+□ Verify .exe downloads correctly
+□ Check thank you message appears
+□ Update contact emails in footer/legal pages if needed
+□ Update sitemap.xml with your actual domain
+
+
+📞 SUPPORT EMAILS (to update)
+──────────────────────────────────────────────────────────────
+support@studyguardian.app  →  your email
+privacy@studyguardian.app  →  your email
+legal@studyguardian.app    →  your email
+
+
+⚡ HOW DOWNLOAD WORKS
+──────────────────────────────────────────────────────────────
+1. User clicks "Free Download" button
+2. Browser downloads app/Study Guardian 1.0.0.exe
+3. Thank you message appears automatically
+4. Message fades out after 5 seconds
+5. User gets the file!
+
+
+📊 APP DETAILS
+──────────────────────────────────────────────────────────────
+Name:    Study Guardian 1.0.0.exe
+Size:    88 MB
+SHA256:  1d196b1dba0942d99417f3d40ac7b2df9f7617c8ed751df803cc33323e976ed9
+Path:    website/app/Study Guardian 1.0.0.exe
+
+
+🎯 DEPLOYMENT CHECKLIST
+──────────────────────────────────────────────────────────────
+□ Choose hosting provider (Netlify recommended)
+□ Upload website/ folder
+□ Upload app/ folder (alongside website/)
+□ Test live URL
+□ Verify download works
+□ Share with users!
+
+
+💡 TROUBLESHOOTING
+──────────────────────────────────────────────────────────────
+Q: Download not starting?
+A: Check that app/ folder is at same level as website/
+   Path: YourDomain.com/app/Study Guardian 1.0.0.exe
+
+Q: Thank you message not showing?
+A: Check browser console for errors, ensure js/main.js loaded
+
+Q: 404 error on download?
+A: Verify .exe exists in app/ folder on server
+   Check filename matches exactly (including spaces)
+
+
+═══════════════════════════════════════════════════════════════
+                    🎉 YOU'RE ALL SET! 🎉
+           Upload website/ folder and go live!
+═══════════════════════════════════════════════════════════════

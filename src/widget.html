@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; media-src 'self' blob: file:; img-src 'self' blob: data:;">
+<title>Widget</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stylesheets/wideget.css">
+</head>
+<body>
+<div class="widget">
+
+  <div class="topbar">
+    <span id="hambar"><span></span><span></span><span></span></span>
+    <!-- this is the ssmall card for that to do list so that they can seitch betweene and makr things completed  -->
+    <div class="smallCardForHam">
+      <select class="select">
+        <option class="hamoptions active" value="Watch">Watch</option>
+        <option class="hamoptions" value="todo">Todo</option>
+      </select>
+    </div>
+    <span class="topbar-label">Study Guardian</span>
+    <span class="state-pill" id="statePill">idle</span>
+  </div>
+
+  <div class="video-area" id="videoArea">
+    <video class="char-video active" id="vidStudy"    loop   playsinline muted src="Character_Video_Creation_Request.mp4"></video>
+    <video class="char-video"        id="vidAngry"    loop   playsinline  src="Angry_Character_Video_Generation.mp4"></video>
+    <video class="char-video"        id="vidFarewell"        playsinline  src="Final_Video_Calm_Farewell_and_Good_Luck.mp4"></video>
+    <div class="reset-flash" id="resetFlash"><span>⟳ TIMER RESET</span></div>
+  </div>
+
+  <div class="timerbar">
+    <div class="timer-text" id="timerText">00:00</div>
+    <div class="cd-area" id="cdArea">
+      <span class="cd-lbl">reset in</span>
+      <span class="cd-n" id="cdN">20</span>
+    </div>
+  </div>
+
+  <!-- ── MUSIC PLAYER ── -->
+  <div class="player" id="playerSection">
+    <div class="no-songs" id="noSongs">
+      drop songs in <b>src/music/</b><br>then restart
+    </div>
+    <div id="playerUI" style="display:none">
+      <div class="song-index" id="songIndex">1 / 1</div>
+      <div class="song-name-wrap"><span class="song-name" id="songName">—</span></div>
+      <div class="prog-wrap" id="progWrap">
+        <div class="prog-fill" id="progFill"></div>
+      </div>
+      <div class="controls-row">
+        <button class="ctrl-btn" id="btnPrev" title="Previous">⏮</button>
+        <button class="ctrl-btn play-btn" id="btnPlay" title="Play/Pause">▶</button>
+        <button class="ctrl-btn" id="btnNext" title="Next">⏭</button>
+        <div class="vol-wrap">
+          <span class="vol-icon">🔈</span>
+          <input type="range" class="vol-slider" id="volSlider" min="0" max="1" step="0.05" value="0.5">
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<audio id="audioEl"></audio>
+
+<script>
+// ── VIDEO ──
+const statePill  = document.getElementById('statePill');
+const videoArea  = document.getElementById('videoArea');
+const timerText  = document.getElementById('timerText');
+const cdArea     = document.getElementById('cdArea');
+const cdN        = document.getElementById('cdN');
+const resetFlash = document.getElementById('resetFlash');
+const vidStudy   = document.getElementById('vidStudy');
+const vidAngry   = document.getElementById('vidAngry');
+const vidFarewell= document.getElementById('vidFarewell');
+
+let cdInterval = null;
+let cdSecs = 20;
+
+function playVideo(which) {
+  [vidStudy, vidAngry, vidFarewell].forEach(v => { v.classList.remove('active'); v.pause(); });
+  const t = which === 'study' ? vidStudy : which === 'angry' ? vidAngry : vidFarewell;
+  t.classList.add('active');
+  t.currentTime = 0;
+  t.play().catch(()=>{});
+}
+
+// ── MUSIC PLAYER ──
+const audioEl   = document.getElementById('audioEl');
+const noSongs   = document.getElementById('noSongs');
+const playerUI  = document.getElementById('playerUI');
+const songIndex = document.getElementById('songIndex');
+const songName  = document.getElementById('songName');
+const progFill  = document.getElementById('progFill');
+const progWrap  = document.getElementById('progWrap');
+const btnPlay   = document.getElementById('btnPlay');
+const btnPrev   = document.getElementById('btnPrev');
+const btnNext   = document.getElementById('btnNext');
+const volSlider = document.getElementById('volSlider');
+
+let songs = [];
+let currentIdx = 0;
+let isPlaying = false;
+
+audioEl.volume = 0.5;
+
+async function loadSongs() {
+  if (!window.electronAPI) return;
+  songs = await window.electronAPI.getMusicList();
+  if (songs.length === 0) {
+    noSongs.style.display = 'block';
+    playerUI.style.display = 'none';
+  } else {
+    noSongs.style.display = 'none';
+    playerUI.style.display = 'block';
+    loadTrack(0, false);
+  }
+}
+
+function loadTrack(idx, autoplay) {
+  currentIdx = idx;
+  const song = songs[idx];
+  // Use file:// protocol for local files — Electron can access them
+  // The music folder is at the same level as widget.html (both in src/)
+  audioEl.src = `music/${song.file}`;
+  audioEl.load();
+
+  // Update UI
+  songIndex.textContent = `${idx + 1} / ${songs.length}`;
+  songName.textContent = song.name;
+  progFill.style.width = '0%';
+
+  // Scroll song name if long
+  const wrap = songName.parentElement;
+  setTimeout(() => {
+    if (songName.scrollWidth > wrap.clientWidth - 36) {
+      songName.classList.add('scrolling');
+    } else {
+      songName.classList.remove('scrolling');
+    }
+  }, 100);
+
+  if (autoplay) {
+    audioEl.play().then(() => { isPlaying = true; btnPlay.textContent = '⏸'; }).catch(()=>{});
+  } else {
+    isPlaying = false;
+    btnPlay.textContent = '▶';
+  }
+}
+
+function togglePlay() {
+  if (songs.length === 0) return;
+  if (isPlaying) {
+    audioEl.pause();
+    isPlaying = false;
+    btnPlay.textContent = '▶';
+  } else {
+    audioEl.play().then(() => { isPlaying = true; btnPlay.textContent = '⏸'; }).catch(()=>{});
+  }
+}
+
+function prevTrack() {
+  if (songs.length === 0) return;
+  const idx = (currentIdx - 1 + songs.length) % songs.length;
+  loadTrack(idx, isPlaying);
+}
+
+function nextTrack() {
+  if (songs.length === 0) return;
+  const idx = (currentIdx + 1) % songs.length;
+  loadTrack(idx, isPlaying);
+}
+
+// Auto-advance
+audioEl.addEventListener('ended', () => nextTrack());
+
+// Progress bar update
+audioEl.addEventListener('timeupdate', () => {
+  if (!audioEl.duration) return;
+  progFill.style.width = ((audioEl.currentTime / audioEl.duration) * 100) + '%';
+});
+
+// Seek on click
+progWrap.addEventListener('click', e => {
+  if (!audioEl.duration) return;
+  const rect = progWrap.getBoundingClientRect();
+  audioEl.currentTime = ((e.clientX - rect.left) / rect.width) * audioEl.duration;
+});
+
+// Volume
+volSlider.addEventListener('input', () => { audioEl.volume = parseFloat(volSlider.value); });
+
+// Wire buttons
+btnPlay.addEventListener('click', togglePlay);
+btnPrev.addEventListener('click', prevTrack);
+btnNext.addEventListener('click', nextTrack);
+
+// ── IPC LISTENERS ──
+if (window.electronAPI) {
+  window.electronAPI.onStateUpdate(({ state }) => {
+    statePill.className = 'state-pill ' + state;
+    statePill.textContent = state;
+
+    if (state === 'studying') {
+      videoArea.classList.remove('alert-pulse');
+      cdArea.classList.remove('show');
+      clearInterval(cdInterval);
+      playVideo('study');
+    }
+    if (state === 'distracted') {
+      videoArea.classList.add('alert-pulse');
+      playVideo('angry');
+      cdSecs = 20; cdN.textContent = cdSecs;
+      cdArea.classList.add('show');
+      clearInterval(cdInterval);
+      cdInterval = setInterval(() => {
+        cdSecs--; cdN.textContent = cdSecs;
+        if (cdSecs <= 0) clearInterval(cdInterval);
+      }, 1000);
+    }
+    if (state === 'done') {
+      videoArea.classList.remove('alert-pulse');
+      cdArea.classList.remove('show');
+      clearInterval(cdInterval);
+      playVideo('farewell');
+    }
+    if (state === 'idle') {
+      playVideo('study');
+      timerText.textContent = '00:00';
+    }
+  });
+
+  window.electronAPI.onTimerTick(({ time, reset }) => {
+    timerText.textContent = time;
+    if (reset) {
+      resetFlash.classList.add('show');
+      setTimeout(() => resetFlash.classList.remove('show'), 1200);
+      cdArea.classList.remove('show');
+      clearInterval(cdInterval);
+    }
+  });
+}
+
+// Init
+vidStudy.play().catch(()=>{});
+loadSongs();
+</script>
+<script src="stylesheets/widge.js"></script>
+</body>
+</html>

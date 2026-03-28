@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://cdn.jsdelivr.net file: blob:; img-src 'self' blob: data:; media-src 'self' blob:;">
+<title>Study Guardian</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #0d0d0f;
+  --surface:  #16161a;
+  --surface2: #1e1e26;
+  --accent:   #7f5af0;
+  --green:    #2cb67d;
+  --danger:   #ef4565;
+  --text:     #fffffe;
+  --muted:    #72717a;
+  --border:   rgba(255,255,255,0.07);
+}
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* grid bg */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 44px 44px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app {
+  position: relative; z-index: 1;
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 28px 36px;
+  gap: 0;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 44px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border);
+  -webkit-app-region: drag;
+}
+.topbar-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--accent);
+}
+.topbar-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+/* ── HEADING ── */
+.heading { text-align: center; margin-bottom: 24px; }
+.heading h1 {
+  font-family: 'Space Mono', monospace;
+  font-size: 26px; font-weight: 700;
+  letter-spacing: -1px; line-height: 1.2;
+}
+.heading h1 span { color: var(--accent); }
+.heading p { color: var(--muted); font-size: 13px; margin-top: 6px; }
+
+/* ── TIMER RING ── */
+.timer-wrap {
+  position: relative;
+  width: 150px; height: 150px;
+  margin: 0 auto 20px;
+}
+.timer-svg { transform: rotate(-90deg); width: 150px; height: 150px; }
+.t-track { fill: none; stroke: var(--surface2); stroke-width: 9; }
+.t-prog {
+  fill: none; stroke: var(--green); stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: 408.41; stroke-dashoffset: 408.41;
+  transition: stroke-dashoffset 1s linear, stroke 0.4s;
+}
+.timer-inner {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.timer-time {
+  font-family: 'Space Mono', monospace;
+  font-size: 28px; font-weight: 700; letter-spacing: -1px;
+}
+.timer-sub {
+  font-size: 10px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--muted);
+  margin-top: 3px;
+}
+
+/* ── STATUS ── */
+.status-row {
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px; margin-bottom: 20px;
+}
+.s-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--muted); transition: background 0.3s, box-shadow 0.3s;
+}
+.s-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--muted);
+  transition: color 0.3s;
+}
+
+.status-row.studying .s-dot  { background: var(--green);  box-shadow: 0 0 8px var(--green);  animation: pulse 2s infinite; }
+.status-row.studying .s-label { color: var(--green); }
+.status-row.distracted .s-dot  { background: var(--danger); box-shadow: 0 0 10px var(--danger); animation: pulse 0.5s infinite; }
+.status-row.distracted .s-label { color: var(--danger); }
+.status-row.done .s-dot  { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.status-row.done .s-label { color: var(--accent); }
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+/* ── COUNTDOWN STRIP ── */
+.countdown-strip {
+  background: rgba(239,69,101,0.1);
+  border: 1px solid rgba(239,69,101,0.3);
+  border-radius: 12px;
+  padding: 10px 20px;
+  display: none; align-items: center; gap: 12px;
+  margin-bottom: 18px; width: 100%;
+}
+.countdown-strip.show { display: flex; }
+.cd-label { font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 2px; color: var(--danger); text-transform: uppercase; flex: 1; }
+.cd-num { font-family: 'Space Mono', monospace; font-size: 22px; font-weight: 700; color: var(--danger); min-width: 30px; text-align: right; }
+
+/* ── CONTROLS ── */
+.controls { display: flex; gap: 10px; width: 100%; }
+.btn {
+  flex: 1;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px; letter-spacing: 2px;
+  text-transform: uppercase; font-weight: 700;
+  border: none; border-radius: 12px;
+  padding: 14px 10px;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-start { background: var(--accent); color: #fff; box-shadow: 0 6px 20px rgba(127,90,240,0.4); }
+.btn-start:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(127,90,240,0.55); }
+.btn-stop  { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-stop:hover:not(:disabled)  { background: var(--danger); border-color: var(--danger); }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* ── CAMERA STATUS ── */
+.cam-status {
+  margin-top: 14px;
+  font-size: 11px; color: var(--muted);
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 1px; text-align: center;
+}
+.cam-status.ok { color: var(--green); }
+.cam-status.err { color: var(--danger); }
+
+/* ── ALERT FLASH ── */
+.alert-overlay {
+  position: fixed; inset: 0;
+  background: rgba(239,69,101,0.12);
+  pointer-events: none;
+  opacity: 0; z-index: 999;
+  transition: opacity 0.2s;
+}
+.alert-overlay.flash { opacity: 1; }
+
+.alert-toast {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-60px);
+  background: var(--danger); color: #fff;
+  font-family: 'Space Mono', monospace; font-size: 11px;
+  letter-spacing: 2px; text-transform: uppercase;
+  padding: 10px 24px; border-radius: 999px;
+  box-shadow: 0 8px 28px rgba(239,69,101,0.5);
+  transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+  z-index: 1000; white-space: nowrap;
+}
+.alert-toast.show { transform: translateX(-50%) translateY(0); }
+
+/* hidden */
+#camVideo, #camCanvas { display: none; }
+</style>
+</head>
+<body>
+
+<div id="alertOverlay" class="alert-overlay"></div>
+<div id="alertToast" class="alert-toast">⚠ HEY! Focus back NOW!</div>
+
+<div class="app">
+  <div class="topbar">
+    <span class="topbar-title">Study Guardian</span>
+    <span class="topbar-dot" id="topDot"></span>
+  </div>
+
+  <div class="heading">
+    <h1>Stay <span>Focused.</span><br>Stay Sharp.</h1>
+    <p>Your guardian is always watching 👁</p>
+  </div>
+
+  <div class="timer-wrap">
+    <svg class="timer-svg" viewBox="0 0 150 150">
+      <circle class="t-track" cx="75" cy="75" r="65"/>
+      <circle class="t-prog" id="tProg" cx="75" cy="75" r="65"/>
+    </svg>
+    <div class="timer-inner">
+      <div class="timer-time" id="timerDisplay">00:00</div>
+      <div class="timer-sub" id="timerSub">ready</div>
+    </div>
+  </div>
+
+  <div class="status-row" id="statusRow">
+    <div class="s-dot"></div>
+    <span class="s-label" id="statusLabel">idle</span>
+  </div>
+
+  <div class="countdown-strip" id="cdStrip">
+    <span class="cd-label">⚠ Refocus or timer resets in</span>
+    <span class="cd-num" id="cdNum">20</span>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-start" id="btnStart" onclick="startSession()">▶ Start</button>
+    <button class="btn btn-stop"  id="btnStop"  onclick="stopSession()" disabled>■ Stop</button>
+  </div>
+
+  <div class="cam-status" id="camStatus">camera: checking...</div>
+</div>
+
+<video id="camVideo" autoplay muted playsinline></video>
+<canvas id="camCanvas"></canvas>
+
+<script>
+// ── STATE ──
+const S = { IDLE:'idle', STUDYING:'studying', DISTRACTED:'distracted', DONE:'done' };
+let state = S.IDLE;
+let studySecs = 0;
+let studyTimer = null;
+let cdSecs = 20;
+let cdTimer = null;
+let faceTimer = null;
+let stream = null;
+let modelsOk = false;
+let distractBuf = 0;
+const DISTRACT_THRESHOLD = 6; // 6 × 400ms = 2.4s of no-face = distracted
+
+// ── ELEMENTS ──
+const timerDisplay = document.getElementById('timerDisplay');
+const timerSub     = document.getElementById('timerSub');
+const tProg        = document.getElementById('tProg');
+const statusRow    = document.getElementById('statusRow');
+const statusLabel  = document.getElementById('statusLabel');
+const cdStrip      = document.getElementById('cdStrip');
+const cdNum        = document.getElementById('cdNum');
+const btnStart     = document.getElementById('btnStart');
+const btnStop      = document.getElementById('btnStop');
+const camStatus    = document.getElementById('camStatus');
+const alertOverlay = document.getElementById('alertOverlay');
+const alertToast   = document.getElementById('alertToast');
+const camVideo     = document.getElementById('camVideo');
+const camCanvas    = document.getElementById('camCanvas');
+const topDot       = document.getElementById('topDot');
+
+// ── FORMAT ──
+const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+
+// ── TIMER RING ──
+const CIRC = 408.41;
+function updateRing(secs, isDistracted) {
+  const pct = Math.min(secs / 1500, 1); // max 25 min for visual
+  tProg.style.strokeDashoffset = CIRC - (CIRC * pct);
+  tProg.style.stroke = isDistracted ? 'var(--danger)' : 'var(--green)';
+}
+
+// ── SET STATE ──
+function setState(s) {
+  state = s;
+  statusRow.className = 'status-row ' + s;
+  statusLabel.textContent = s;
+  // relay to widget
+  if (window.electronAPI) window.electronAPI.sendState({ state: s });
+}
+
+// ── SHOW ALERT ──
+let alertTO = null;
+function showAlert() {
+  alertOverlay.classList.add('flash');
+  alertToast.classList.add('show');
+  clearTimeout(alertTO);
+  alertTO = setTimeout(() => {
+    alertOverlay.classList.remove('flash');
+    alertToast.classList.remove('show');
+  }, 3000);
+}
+
+// ── LOAD MODELS ──
+async function loadModels() {
+  camStatus.textContent = 'camera: loading face-ai...';
+  camStatus.className = 'cam-status';
+  try {
+    const localPath = './models';
+    const cdnPath = 'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights';
+
+    // Load tiny detector + landmarks (needed for head pose / look-away detection)
+    const loadFrom = async (base) => {
+      await faceapi.nets.tinyFaceDetector.loadFromUri(base);
+      await faceapi.nets.faceLandmark68TinyNet.loadFromUri(base);
+    };
+
+    try {
+      await loadFrom(localPath);
+      modelsOk = true;
+      camStatus.textContent = 'face-ai: ready (local) ✓';
+      camStatus.className = 'cam-status ok';
+    } catch(localErr) {
+      await loadFrom(cdnPath);
+      modelsOk = true;
+      camStatus.textContent = 'face-ai: ready (cdn) ✓';
+      camStatus.className = 'cam-status ok';
+    }
+  } catch(e) {
+    camStatus.textContent = 'face-ai: offline mode — brightness detection active';
+    camStatus.className = 'cam-status err';
+    modelsOk = false;
+  }
+}
+
+// ── START ──
+async function startSession() {
+  btnStart.disabled = true;
+  btnStop.disabled = false;
+  studySecs = 0;
+  distractBuf = 0;
+
+  // Start camera — try multiple constraints for compatibility
+  try {
+    camStatus.textContent = 'camera: requesting access...';
+    camStatus.className = 'cam-status';
+
+    // Try ideal constraints first, fall back to basic
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+      });
+    } catch(e1) {
+      // Fallback: just ask for any video
+      stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    }
+
+    camVideo.srcObject = stream;
+    camVideo.onloadedmetadata = () => camVideo.play();
+    await new Promise((resolve, reject) => {
+      camVideo.onplaying = resolve;
+      setTimeout(reject, 5000); // 5s timeout
+    });
+    camStatus.textContent = 'camera: active ✓  |  face-ai: ' + (modelsOk ? 'on' : 'brightness mode');
+    camStatus.className = 'cam-status ok';
+  } catch(e) {
+    camStatus.textContent = '⚠ camera denied — check Windows Camera Privacy Settings';
+    camStatus.className = 'cam-status err';
+    console.error('Camera error:', e);
+  }
+
+  if (window.electronAPI) window.electronAPI.showWidget();
+  setState(S.STUDYING);
+  timerSub.textContent = 'focusing';
+
+  // Study timer
+  studyTimer = setInterval(() => {
+    studySecs++;
+    const t = fmt(studySecs);
+    timerDisplay.textContent = t;
+    updateRing(studySecs, state === S.DISTRACTED);
+    if (window.electronAPI) window.electronAPI.sendTick({ time: t, secs: studySecs });
+  }, 1000);
+
+  // Face detection
+  if (modelsOk && stream) {
+    faceTimer = setInterval(detectFace, 400);
+  } else if (stream) {
+    // brightness fallback still works!
+    faceTimer = setInterval(detectFaceFallback, 400);
+  }
+}
+
+// ── FACE DETECTION with landmarks (head pose) ──
+async function detectFace() {
+  if (state === S.DONE) return;
+  if (camVideo.readyState < 2 || camVideo.paused) return;
+
+  try {
+    camCanvas.width  = camVideo.videoWidth  || 320;
+    camCanvas.height = camVideo.videoHeight || 240;
+    const ctx = camCanvas.getContext('2d');
+    ctx.drawImage(camVideo, 0, 0);
+
+    const det = await faceapi
+      .detectSingleFace(camCanvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.3 }))
+      .withFaceLandmarks(true); // true = use tiny landmark net
+
+    if (!det) {
+      handleFaceResult(false, null, false);
+      return;
+    }
+
+    // ── HEAD POSE via landmarks ──
+    // Use 68 landmarks: nose tip (#30), left eye outer (#36), right eye outer (#45)
+    // left ear approx (#0), right ear approx (#16)
+    const pts = det.landmarks.positions;
+    const noseTip    = pts[30];
+    const leftEye    = pts[36];   // left eye outer corner
+    const rightEye   = pts[45];   // right eye outer corner
+    const leftEdge   = pts[0];    // left jaw edge (ear area)
+    const rightEdge  = pts[16];   // right jaw edge
+
+    // Eye midpoint — where nose SHOULD be if looking straight
+    const eyeMidX = (leftEye.x + rightEye.x) / 2;
+    const eyeSpan = Math.abs(rightEye.x - leftEye.x); // face width reference
+
+    // How far is nose from the center line between eyes?
+    const noseOffsetX = noseTip.x - eyeMidX;
+    const noseRatio   = noseOffsetX / eyeSpan; // -1..+1, >0.25 = turned
+
+    // Also check visible face width ratio (ear-to-ear vs eye span)
+    // When turning away, one side collapses → face looks narrower
+    const jawSpan  = Math.abs(rightEdge.x - leftEdge.x);
+    const asymmetry = jawSpan / eyeSpan;  // ~1.4 frontal, drops when turning
+
+    const lookingAway =
+      Math.abs(noseRatio) > 0.22 ||   // nose shifted off center
+      asymmetry < 1.05;                // face too narrow = turned profile
+
+    handleFaceResult(true, det, lookingAway);
+  } catch(e) {
+    console.warn('detectFace error', e);
+  }
+}
+
+// ── FALLBACK: detect via ImageData brightness variance ──
+async function detectFaceFallback() {
+  if (state === S.DONE) return;
+  if (camVideo.readyState < 2) return;
+  // If video is all black (camera off / covered), treat as distracted
+  camCanvas.width = 64; camCanvas.height = 48;
+  const ctx = camCanvas.getContext('2d');
+  ctx.drawImage(camVideo, 0, 0, 64, 48);
+  const data = ctx.getImageData(0,0,64,48).data;
+  let sum = 0;
+  for (let i=0; i<data.length; i+=4) sum += data[i]+data[i+1]+data[i+2];
+  const avg = sum / (data.length/4 * 3);
+  // If very dark, no camera
+  handleFaceResult(avg > 15, null);
+}
+
+function handleFaceResult(facePresent, det, lookingAway = false) {
+  const isDistracted = !facePresent || lookingAway;
+
+  if (isDistracted) {
+    distractBuf = Math.min(distractBuf + 1, DISTRACT_THRESHOLD + 2);
+    if (distractBuf >= DISTRACT_THRESHOLD && state === S.STUDYING) {
+      triggerDistraction();
+    }
+  } else {
+    distractBuf = Math.max(0, distractBuf - 1);
+    if (state === S.DISTRACTED && distractBuf <= 1) {
+      refocused();
+    }
+  }
+}
+
+// ── DISTRACTION ──
+function triggerDistraction() {
+  setState(S.DISTRACTED);
+  timerSub.textContent = 'distracted!';
+  showAlert();
+
+  cdSecs = 20;
+  cdNum.textContent = cdSecs;
+  cdStrip.classList.add('show');
+
+  clearInterval(cdTimer);
+  cdTimer = setInterval(() => {
+    cdSecs--;
+    cdNum.textContent = cdSecs;
+    if (cdSecs <= 0) {
+      clearInterval(cdTimer);
+      if (state === S.DISTRACTED) resetTimer();
+    }
+  }, 1000);
+}
+
+// ── REFOCUSED ──
+function refocused() {
+  clearInterval(cdTimer);
+  cdStrip.classList.remove('show');
+  distractBuf = 0;
+  setState(S.STUDYING);
+  timerSub.textContent = 'focusing';
+  updateRing(studySecs, false);
+}
+
+// ── RESET TIMER ──
+function resetTimer() {
+  studySecs = 0;
+  timerDisplay.textContent = '00:00';
+  updateRing(0, false);
+  cdStrip.classList.remove('show');
+  distractBuf = 0;
+  setState(S.STUDYING);
+  timerSub.textContent = 'focusing';
+  if (window.electronAPI) window.electronAPI.sendTick({ time: '00:00', secs: 0, reset: true });
+}
+
+// ── STOP ──
+function stopSession() {
+  clearInterval(studyTimer);
+  clearInterval(cdTimer);
+  clearInterval(faceTimer);
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+
+  setState(S.DONE);
+  timerSub.textContent = 'session done!';
+  cdStrip.classList.remove('show');
+  btnStart.disabled = false;
+  btnStop.disabled = true;
+
+  if (window.electronAPI) window.electronAPI.sendState({ state: S.DONE, finalTime: fmt(studySecs) });
+
+  // After 6s (farewell video), hide widget
+  setTimeout(() => {
+    if (window.electronAPI) window.electronAPI.hideWidget();
+    setState(S.IDLE);
+    timerDisplay.textContent = '00:00';
+    timerSub.textContent = 'ready';
+    updateRing(0, false);
+    studySecs = 0;
+  }, 7000);
+}
+
+// ── INIT ──
+loadModels();
+</script>
+</body>
+</html>

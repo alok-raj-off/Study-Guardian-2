@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://studyguardian.app/sitemap.xml
+
+# Disallow admin and private paths
+Disallow: /admin/
+Disallow: /private/
+
+# Allow all static assets
+Allow: /css/
+Allow: /js/
+Allow: /assets/
